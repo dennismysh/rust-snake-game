@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Snake — Rust + WASM</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0f0f1a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: 'Courier New', monospace;
+      color: #4ecca3;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      letter-spacing: 6px;
+      margin-bottom: 10px;
+      text-shadow: 0 0 12px #4ecca3aa;
+    }
+
+    #scoreboard {
+      display: flex;
+      gap: 32px;
+      margin-bottom: 10px;
+      font-size: 0.95rem;
+      color: #aaa;
+    }
+
+    #scoreboard span { color: #4ecca3; font-weight: bold; }
+
+    canvas {
+      display: block;
+      border: 2px solid #4ecca3;
+      box-shadow: 0 0 20px #4ecca355;
+    }
+
+    #hint {
+      margin-top: 10px;
+      font-size: 0.72rem;
+      color: #444;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+  <h1>SNAKE</h1>
+  <div id="scoreboard">
+    Score: <span id="score">0</span>
+    &nbsp;&nbsp;|&nbsp;&nbsp;
+    Best: <span id="best">0</span>
+  </div>
+  <canvas id="canvas" width="400" height="400"></canvas>
+  <div id="hint">Arrow keys / WASD &nbsp;·&nbsp; R to restart</div>
+
+  <script type="module">
+    import init, { Game } from './pkg/rust_snake_game.js';
+
+    async function run() {
+      await init();
+
+      const canvas = document.getElementById('canvas');
+      const ctx    = canvas.getContext('2d');
+      const scoreEl = document.getElementById('score');
+      const bestEl  = document.getElementById('best');
+
+      let best = parseInt(localStorage.getItem('snake-best') || '0', 10);
+      bestEl.textContent = best;
+
+      const game = new Game();
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'r' || e.key === 'R') {
+          game.restart();
+          return;
+        }
+        game.key_down(e.key);
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          e.preventDefault();
+        }
+      });
+
+      function loop(ts) {
+        game.tick(ts);
+        game.render(ctx);
+
+        const s = game.score();
+        scoreEl.textContent = s;
+
+        if (s > best) {
+          best = s;
+          bestEl.textContent = best;
+          localStorage.setItem('snake-best', best);
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    run();
+  </script>
+</body>
+</html>
