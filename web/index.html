@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snake Game - Rust + WebAssembly</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #0f0f23;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            font-family: 'Courier New', monospace;
+            color: #eee;
+        }
+
+        h1 {
+            color: #53d8fb;
+            margin-bottom: 8px;
+            font-size: 28px;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+        }
+
+        #score-display {
+            color: #e94560;
+            font-size: 20px;
+            margin-bottom: 16px;
+            font-weight: bold;
+        }
+
+        #game-canvas {
+            border: 2px solid #0f3460;
+            border-radius: 4px;
+            display: block;
+        }
+
+        .controls-info {
+            margin-top: 16px;
+            color: #666;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .controls-info kbd {
+            background: #1a1a2e;
+            border: 1px solid #333;
+            border-radius: 3px;
+            padding: 2px 6px;
+            color: #53d8fb;
+        }
+
+        #loading {
+            color: #53d8fb;
+            font-size: 18px;
+        }
+
+        .mobile-controls {
+            display: none;
+            margin-top: 16px;
+            gap: 4px;
+        }
+
+        .mobile-controls button {
+            width: 60px;
+            height: 60px;
+            font-size: 24px;
+            background: #1a1a2e;
+            border: 2px solid #0f3460;
+            border-radius: 8px;
+            color: #53d8fb;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        .mobile-controls button:active {
+            background: #0f3460;
+        }
+
+        .d-pad {
+            display: grid;
+            grid-template-areas:
+                ". up ."
+                "left . right"
+                ". down .";
+            gap: 4px;
+        }
+
+        .d-pad .up { grid-area: up; }
+        .d-pad .down { grid-area: down; }
+        .d-pad .left { grid-area: left; }
+        .d-pad .right { grid-area: right; }
+
+        @media (pointer: coarse) {
+            .mobile-controls {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Snake</h1>
+    <div id="score-display">Score: 0</div>
+    <div id="loading">Loading WebAssembly...</div>
+    <canvas id="game-canvas"></canvas>
+
+    <div class="mobile-controls">
+        <div class="d-pad">
+            <button class="up" data-key="ArrowUp">&#9650;</button>
+            <button class="left" data-key="ArrowLeft">&#9664;</button>
+            <button class="right" data-key="ArrowRight">&#9654;</button>
+            <button class="down" data-key="ArrowDown">&#9660;</button>
+        </div>
+    </div>
+
+    <div class="controls-info">
+        <p>Use <kbd>Arrow Keys</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to move &bull; <kbd>Space</kbd> to restart</p>
+    </div>
+
+    <script type="module">
+        import init, { GameWrapper } from './pkg/snake_game.js';
+
+        async function main() {
+            await init();
+
+            const GRID_W = 20;
+            const GRID_H = 20;
+            const CELL_SIZE = 20;
+
+            const game = new GameWrapper(GRID_W, GRID_H, CELL_SIZE);
+            const canvas = document.getElementById('game-canvas');
+            const scoreEl = document.getElementById('score-display');
+            const loadingEl = document.getElementById('loading');
+
+            canvas.width = game.canvas_width();
+            canvas.height = game.canvas_height();
+            loadingEl.style.display = 'none';
+
+            const ctx = canvas.getContext('2d');
+
+            document.addEventListener('keydown', (e) => {
+                if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+                    e.preventDefault();
+                }
+                game.handle_key(e.key);
+            });
+
+            // Mobile d-pad controls
+            document.querySelectorAll('.d-pad button').forEach(btn => {
+                btn.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    game.handle_key(btn.dataset.key);
+                });
+                btn.addEventListener('click', () => {
+                    game.handle_key(btn.dataset.key);
+                });
+            });
+
+            const TICK_RATE = 120; // ms per tick
+            let lastTick = 0;
+
+            function gameLoop(timestamp) {
+                if (timestamp - lastTick >= TICK_RATE) {
+                    game.tick();
+                    scoreEl.textContent = `Score: ${game.score()}`;
+                    lastTick = timestamp;
+                }
+
+                game.render(ctx);
+                requestAnimationFrame(gameLoop);
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        main();
+    </script>
+</body>
+</html>
