@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snake — Rust + WASM</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0f0f23;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            font-family: monospace;
+            color: #eee;
+        }
+        h1 {
+            margin-bottom: 12px;
+            font-size: 24px;
+            letter-spacing: 2px;
+            color: #00d4aa;
+        }
+        canvas {
+            border: 2px solid #16213e;
+            border-radius: 4px;
+        }
+        .controls {
+            margin-top: 16px;
+            font-size: 13px;
+            color: #888;
+        }
+        kbd {
+            background: #16213e;
+            padding: 2px 6px;
+            border-radius: 3px;
+            border: 1px solid #333;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <h1>SNAKE</h1>
+    <canvas id="game-canvas"></canvas>
+    <p class="controls">
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd> to move
+        &nbsp;&middot;&nbsp;
+        <kbd>Space</kbd> to restart
+    </p>
+
+    <script type="module">
+        import init from './pkg/rust_snake_game.js';
+        init();
+    </script>
+</body>
+</html>
