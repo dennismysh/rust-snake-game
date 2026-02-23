@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Snake WASM</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0f0f1a;
+      color: #e0e0e0;
+      font-family: monospace;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    h1 {
+      font-size: 48px;
+      color: #16c79a;
+      letter-spacing: 12px;
+    }
+
+    .score {
+      font-size: 20px;
+      color: #e0e0e0;
+    }
+
+    .score span {
+      color: #e94560;
+      font-weight: bold;
+    }
+
+    canvas {
+      border: 2px solid #16c79a;
+      display: block;
+    }
+
+    .controls {
+      font-size: 13px;
+      color: #555;
+      text-align: center;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>SNAKE</h1>
+    <div class="score">SCORE: <span id="score">0</span></div>
+    <canvas id="canvas"></canvas>
+    <div class="controls">
+      WASD / Arrow Keys to move &mdash; R to restart
+    </div>
+  </div>
+
+  <script type="module">
+    import init, { Game } from './pkg/snake_wasm.js';
+
+    async function main() {
+      await init();
+
+      const GRID_W = 20;
+      const GRID_H = 20;
+      const CELL   = 24;
+      const TICK_MS = 120;
+
+      const canvas  = document.getElementById('canvas');
+      const scoreEl = document.getElementById('score');
+      canvas.width  = GRID_W * CELL;
+      canvas.height = GRID_H * CELL;
+      const ctx = canvas.getContext('2d');
+
+      let game = new Game();
+      let lastTick = 0;
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'r' || e.key === 'R') {
+          game = new Game();
+          scoreEl.textContent = '0';
+          return;
+        }
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          e.preventDefault();
+        }
+        game.set_dir(e.key);
+      });
+
+      function loop(ts) {
+        if (ts - lastTick >= TICK_MS) {
+          game.tick();
+          game.draw(ctx);
+          scoreEl.textContent = game.score();
+          lastTick = ts;
+        }
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    main();
+  </script>
+</body>
+</html>
